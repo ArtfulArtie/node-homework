@@ -21,6 +21,7 @@ model User {
 model Task {
   id          Int      @id @default(autoincrement())
   title       String   @db.VarChar(255)
+  priority    String   @default("medium") @db.VarChar(10)
   isCompleted Boolean  @default(false) @map("is_completed")
   userId      Int      @map("user_id")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
