@@ -42,32 +42,54 @@ async function register(req, res, next) {
   const email = value.email.toLowerCase();
   const hashedPassword = await hashPassword(password);
 
+  const welcomeTaskData = [
+    { title: "Complete your profile", priority: "medium" },
+    { title: "Add your first task", priority: "high" },
+    { title: "Explore the app", priority: "low" },
+  ];
+
   try {
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        hashedPassword,
-      },
-      select: {
-        name: true,
-        email: true,
-        id: true,
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: { name, email, hashedPassword },
+        select: { id: true, name: true, email: true },
+      });
+
+      await tx.task.createMany({
+        data: welcomeTaskData.map((task) => ({
+          ...task,
+          userId: user.id,
+        })),
+      });
+
+      const welcomeTasks = await tx.task.findMany({
+        where: {
+          userId: user.id,
+          title: { in: welcomeTaskData.map((task) => task.title) },
+        },
+        select: {
+          id: true,
+          title: true,
+          priority: true,
+          isCompleted: true,
+        },
+      });
+
+      return { user, welcomeTasks };
     });
 
-    global.user_id = user.id;
+    global.user_id = result.user.id;
 
     return res.status(201).json({
-      name: user.name,
-      email: user.email,
+      user: result.user,
+      welcomeTasks: result.welcomeTasks,
+      transactionStatus: "success",
     });
   } catch (err) {
-    if (
-      err.name === "PrismaClientKnownRequestError" &&
-      err.code === "P2002"
-    ) {
-      return res.status(400).json({ message: "User already exists" });
+    if (err.code === "P2002") {
+      return res.status(400).json({
+        error: "Email already registered",
+      });
     }
 
     return next(err);
@@ -85,9 +107,7 @@ async function logon(req, res, next) {
 
   try {
     const user = await prisma.user.findUnique({
-      where: {
-        email: email.toLowerCase(),
-      },
+      where: { email: email.toLowerCase() },
     });
 
     const goodCredentials =
@@ -112,7 +132,6 @@ async function logon(req, res, next) {
 
 function logoff(req, res) {
   global.user_id = null;
-
   return res.sendStatus(200);
 }
 
