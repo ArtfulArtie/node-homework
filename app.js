@@ -1,9 +1,9 @@
-
 const express = require("express");
 const prisma = require("./db/prisma");
 const timeRouter = require("./routes/timeRoutes");
 const userRouter = require("./routes/userRoutes");
 const taskRouter = require("./routes/taskRoutes");
+const analyticsRouter = require("./routes/analyticsRoutes");
 const authMiddleware = require("./middleware/auth");
 const notFound = require("./middleware/not-found");
 const errorHandler = require("./middleware/error-handler");
@@ -41,6 +41,9 @@ app.use("/api/users", userRouter);
 
 // Protected task routes.
 app.use("/api/tasks", authMiddleware, taskRouter);
+
+// Protected analytics routes.
+app.use("/api/analytics", authMiddleware, analyticsRouter);
 
 app.get("/", (req, res) => {
   res.send("Hello, World!");
