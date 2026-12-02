@@ -30,7 +30,7 @@ async function create(req, res, next) {
         title: value.title,
         isCompleted: value.isCompleted,
         priority: value.priority,
-        userId: global.user_id,
+        userId: req.user.id,
       },
       select: {
         id: true,
@@ -64,7 +64,7 @@ async function index(req, res, next) {
     const skip = (page - 1) * limit;
 
     const where = {
-      userId: global.user_id,
+      userId: req.user.id,
     };
 
     if (typeof req.query.find === "string" && req.query.find.trim()) {
@@ -80,7 +80,12 @@ async function index(req, res, next) {
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
-        include: {
+        select: {
+          id: true,
+          title: true,
+          isCompleted: true,
+          priority: true,
+          createdAt: true,
           User: {
             select: {
               name: true,
@@ -118,9 +123,14 @@ async function show(req, res, next) {
     const task = await prisma.task.findFirst({
       where: {
         id: taskId,
-        userId: global.user_id,
+        userId: req.user.id,
       },
-      include: {
+      select: {
+        id: true,
+        title: true,
+        isCompleted: true,
+        priority: true,
+        createdAt: true,
         User: {
           select: {
             name: true,
@@ -141,6 +151,9 @@ async function show(req, res, next) {
 }
 
 async function update(req, res, next) {
+  const taskId = getTaskId(req, res);
+  if (taskId === null) return;
+
   if (!req.body) req.body = {};
 
   const { error, value } = patchTaskSchema.validate(req.body, {
@@ -151,30 +164,34 @@ async function update(req, res, next) {
     return res.status(400).json({ message: error.message });
   }
 
-  const taskId = getTaskId(req, res);
-  if (taskId === null) return;
-
   try {
-    const task = await prisma.task.update({
-      data: value,
+    const existingTask = await prisma.task.findFirst({
       where: {
         id: taskId,
-        userId: global.user_id,
+        userId: req.user.id,
       },
+    });
+
+    if (!existingTask) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const task = await prisma.task.update({
+      where: { id: taskId },
+      data: value,
       select: {
         id: true,
         title: true,
         isCompleted: true,
         priority: true,
+        createdAt: true,
       },
     });
 
     return res.status(200).json(task);
   } catch (err) {
     if (err.code === "P2025") {
-      return res.status(404).json({
-        message: "The task was not found.",
-      });
+      return res.status(404).json({ message: "Task not found" });
     }
 
     return next(err);
@@ -186,25 +203,25 @@ async function deleteTask(req, res, next) {
   if (taskId === null) return;
 
   try {
-    const task = await prisma.task.delete({
+    const existingTask = await prisma.task.findFirst({
       where: {
         id: taskId,
-        userId: global.user_id,
-      },
-      select: {
-        id: true,
-        title: true,
-        isCompleted: true,
-        priority: true,
+        userId: req.user.id,
       },
     });
 
-    return res.status(200).json(task);
+    if (!existingTask) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    await prisma.task.delete({
+      where: { id: taskId },
+    });
+
+    return res.sendStatus(200);
   } catch (err) {
     if (err.code === "P2025") {
-      return res.status(404).json({
-        message: "The task was not found.",
-      });
+      return res.status(404).json({ message: "Task not found" });
     }
 
     return next(err);
@@ -235,7 +252,7 @@ async function bulkCreate(req, res, next) {
       title: value.title,
       isCompleted: value.isCompleted,
       priority: value.priority,
-      userId: global.user_id,
+      userId: req.user.id,
     });
   }
 
@@ -262,3 +279,4 @@ module.exports = {
   deleteTask,
   bulkCreate,
 };
+
