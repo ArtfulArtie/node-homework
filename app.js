@@ -1,20 +1,39 @@
+
 const express = require("express");
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+const { xss } = require("express-xss-sanitizer");
+const rateLimiter = require("express-rate-limit");
+
 const prisma = require("./db/prisma");
 const timeRouter = require("./routes/timeRoutes");
 const userRouter = require("./routes/userRoutes");
 const taskRouter = require("./routes/taskRoutes");
 const analyticsRouter = require("./routes/analyticsRoutes");
-const authMiddleware = require("./middleware/auth");
+const jwtMiddleware = require("./middleware/jwtMiddleware");
 const notFound = require("./middleware/not-found");
 const errorHandler = require("./middleware/error-handler");
 
 const app = express();
 
-// Initialize the current authenticated user.
-global.user_id = null;
+app.set("trust proxy", 1);
 
-// Parse JSON request bodies before routes.
+// Rate limiting comes before other middleware.
+app.use(
+  rateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+  }),
+);
+
+app.use(helmet());
+
+// Parse request bodies and cookies.
 app.use(express.json());
+app.use(cookieParser());
+
+// Sanitize incoming request data.
+app.use(xss());
 
 // Database health check using Prisma.
 app.get("/health", async (req, res) => {
@@ -36,14 +55,17 @@ app.get("/health", async (req, res) => {
 // Existing time routes.
 app.use("/api", timeRouter);
 
-// Public user routes.
+// Protect logoff while leaving registration and logon public.
+app.use("/api/users/logoff", jwtMiddleware);
+
+// User routes.
 app.use("/api/users", userRouter);
 
 // Protected task routes.
-app.use("/api/tasks", authMiddleware, taskRouter);
+app.use("/api/tasks", jwtMiddleware, taskRouter);
 
 // Protected analytics routes.
-app.use("/api/analytics", authMiddleware, analyticsRouter);
+app.use("/api/analytics", jwtMiddleware, analyticsRouter);
 
 app.get("/", (req, res) => {
   res.send("Hello, World!");
