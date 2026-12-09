@@ -27,11 +27,14 @@ afterAll(async () => {
 
 describe("User authentication with Supertest", () => {
   it("46. registers a new user", async () => {
-    saveRes = await agent.post("/api/users/register").send({
-      name: "John Deere",
-      email: "jdeere@example.com",
-      password: "Pa$$word20",
-    });
+    saveRes = await agent
+      .post("/api/users/register")
+      .set("X-Recaptcha-Test", process.env.RECAPTCHA_BYPASS)
+      .send({
+        name: "John Deere",
+        email: "jdeere@example.com",
+        password: "Pa$$word20",
+      });
 
     expect(saveRes.status).toBe(201);
   });
@@ -75,3 +78,4 @@ describe("User authentication with Supertest", () => {
     expect(saveRes.status).toBe(401);
   });
 });
+
