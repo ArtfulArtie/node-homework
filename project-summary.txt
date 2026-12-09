@@ -1,0 +1,15 @@
+Assignment 10 Project Summary
+
+Backend URL:
+https://node-homework-o8vh.onrender.com
+
+Database:
+Neon PostgreSQL
+
+Frontend:
+React frontend connected to the deployed backend.
+
+Testing:
+Automated tests passed.
+Postman live API tests passed.
+Frontend login, task retrieval, creation, and deletion tested successfully.

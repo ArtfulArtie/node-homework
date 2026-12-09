@@ -1,3 +1,4 @@
+
 const Joi = require("joi");
 
 const userSchema = Joi.object({
@@ -7,6 +8,7 @@ const userSchema = Joi.object({
     .min(8)
     .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/)
     .required(),
+  recaptchaToken: Joi.string().optional(),
 });
 
 module.exports = { userSchema };
