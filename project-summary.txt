@@ -98,3 +98,29 @@ TESTING AND VERIFICATION
 DEPLOYMENT
 The backend is deployed on Render and uses a Neon PostgreSQL database.
 Render deployment must use the main branch after the final pull request is merged.
+
+ADDITIONAL BACKEND FEATURES AND TESTING
+
+1. Task pagination and filtering
+- Log in to obtain an authentication cookie and CSRF token.
+- Send GET /api/tasks?page=1&limit=5.
+- Use the find query parameter to filter tasks by title.
+- Verify the returned tasks and pagination information.
+
+2. Task priorities
+- Create a task with priority set to low, medium, or high.
+- Retrieve the task and verify its priority.
+- Update the priority using PATCH /api/tasks/:id.
+
+3. Bulk task creation
+- Send POST /api/tasks/bulk with an authenticated request.
+- Include a non-empty tasks array in the JSON body.
+- Verify the response reports the number of tasks created.
+
+4. Analytics
+- Send GET /api/analytics/users.
+- Send GET /api/analytics/users/:id.
+- Send GET /api/analytics/tasks/search?q=example.
+- Verify the returned statistics and search results.
+
+Note: Authenticated write requests require the X-CSRF-TOKEN header.
