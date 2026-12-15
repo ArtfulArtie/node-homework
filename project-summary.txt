@@ -1,15 +1,100 @@
-Assignment 10 Project Summary
+Assignment 11 Final Project Summary
+Task Management Application
 
-Backend URL:
-https://node-homework-o8vh.onrender.com
+LIVE DEPLOYMENT
+Backend URL: https://node-homework-o8vh.onrender.com
+Database: Neon PostgreSQL
+Frontend: React application connected to the deployed backend.
 
-Database:
-Neon PostgreSQL
+PROJECT OVERVIEW
+This application allows users to register, log in, and manage personal tasks.
+Users can create, view, update, delete, search, and organize tasks by priority.
+The backend uses Node.js, Express, Prisma, and PostgreSQL.
 
-Frontend:
-React frontend connected to the deployed backend.
+TECHNOLOGIES
+- Node.js and Express
+- PostgreSQL with Neon
+- Prisma ORM
+- React frontend
+- JSON Web Tokens (JWT)
+- Joi request validation
+- Jest automated testing
+- Render deployment
+- Google reCAPTCHA v2 registration protection
 
-Testing:
-Automated tests passed.
-Postman live API tests passed.
-Frontend login, task retrieval, creation, and deletion tested successfully.
+SECURITY
+- Passwords are securely hashed.
+- JWT authentication is managed through secure cookies.
+- CSRF tokens are checked for protected write operations.
+- Protected routes require authentication.
+- Users can only access and modify their own tasks.
+- Helmet security headers, rate limiting, and XSS sanitization are enabled.
+- Request body size is limited to 1 MB.
+- Registration includes Google reCAPTCHA verification.
+
+API DOCUMENTATION
+
+Authentication routes:
+POST /api/users/register
+Registers a user. Request body includes name, email, password, and recaptchaToken.
+
+POST /api/users/logon
+Authenticates a user. Request body includes email and password.
+
+POST /api/users/logoff
+Logs out the authenticated user and clears the authentication cookie.
+
+Task routes (authentication required):
+GET /api/tasks
+Returns the authenticated user's tasks.
+Query parameters: page, limit, find.
+Pagination defaults to page 1 and limit 10. Limit must be between 1 and 100. find filters task titles.
+
+POST /api/tasks
+Creates a task.
+Request body: title (required, 3–30 characters), isCompleted (optional, defaults to false), priority (optional: low, medium, high; defaults to medium).
+
+POST /api/tasks/bulk
+Creates multiple tasks.
+Request body: { "tasks": [{ "title": "Example task", "isCompleted": false, "priority": "medium" }] }
+
+GET /api/tasks/:id
+Returns one task belonging to the authenticated user.
+
+PATCH /api/tasks/:id
+Updates a task belonging to the authenticated user.
+Request body may include title, isCompleted, and/or priority. At least one valid field is required.
+
+DELETE /api/tasks/:id
+Deletes a task belonging to the authenticated user.
+
+Analytics routes (authentication required):
+GET /api/analytics/users
+Returns users and task statistics.
+Query parameters: page (default 1), limit (default 10; maximum 100).
+
+GET /api/analytics/users/:id
+Returns task statistics, recent tasks, and weekly progress for a user.
+
+GET /api/analytics/tasks/search
+Searches task titles and user names.
+Query parameters: q (required, at least 2 characters), limit (default 20; maximum 100).
+
+Utility routes:
+GET /api/time
+Returns the current server time.
+
+POST /api/echo
+Returns the JSON request body.
+Request body: any valid JSON object.
+
+TESTING AND VERIFICATION
+- Jest automated test suite: 39 tests passed.
+- Assignment 10 TDD suite: 54 tests passed.
+- Postman live API tests passed.
+- React frontend connected to the deployed backend.
+- Frontend login, task retrieval, creation, and deletion tested successfully.
+
+DEPLOYMENT
+The backend is deployed on Render and uses a Neon PostgreSQL database.
+Render deployment must use the main branch after the final pull request is merged.
